@@ -261,25 +261,40 @@ def write_log(entry, log_dir=None):
 MAX_SETS, MAX_REPS = 6, 30          # [기록] 시트가 6세트까지
 DEFAULT_REST = 90
 SEC_PER_SET = 40                    # 세트 수행 시간 대략
-PAIN = re.compile(r"허리|통증|아픔|아프|아팠|뻐근|부상|시림|시린|감기|몸살|발열|오한|독감")
+PAIN = re.compile(r"허리|통증|아픔|아프|아팠|뻐근|불편|부상|시림|시린|감기|몸살|발열|오한|독감")
 ILLNESS = re.compile(r"감기|몸살|발열|오한|독감")   # 몸 전체 컨디션 → 부위 단어가 있어도 전 부위
 BODY_PARTS = {"허리": {"하체", "등", "코어"}, "무릎": {"하체"}, "어깨": {"어깨", "가슴", "등"},
               "팔꿈치": {"팔", "가슴"}, "손목": {"팔", "가슴"}}
 ALL_PARTS = {"하체", "등", "코어", "어깨", "가슴", "팔"}
-PAIN_MEMO_DAYS = 7                  # 그날 메모는 최근 7일 것만 G3 근거로
+# '자극'·'느낌'은 근육에 잘 먹었다는 뜻으로도 써서, 같은 문장에 관절 단어가 있을 때만 통증으로 봄
+SOFT_PAIN = re.compile(r"자극|느낌")
+JOINT = re.compile("|".join(BODY_PARTS))
+NOT_SO = re.compile(r"\s*(?:하|스럽)?지(?:는|도)?\s*않")                 # 불편'하지 않음', 아프'지 않음'
+PRAISE = re.compile(r"[이은도]?\s*(?:더|아주|제일)?\s*(?:좋(?!지)|잘)")   # 자극 '더 좋음', 자극 '잘 옴'
+SENTENCE = re.compile(r"\.(?!\d)|\n")                                  # 마침표로 나눔 (33.75 의 점은 제외)
+PAIN_MEMO_DAYS = 7                  # 그날 메모·운동별 메모는 최근 7일 것만 부위 단위 G3 근거로
+
+
+def negated(text, end):
+    """키워드 바로 뒤가 부정인가: '통증 없음'·'허리 통증 없었음'·'불편하지 않음'.
+    '이상한 느낌(심하지 않음)' 은 느낌 자체를 부정한 게 아니라서 '않' 은 바로 붙은 것만 봄"""
+    return "없" in text[end:end + 8] or bool(NOT_SO.match(text, end))
 
 
 def has_pain(text):
-    """통증·부상 키워드가 있나. '통증 없음'·'허리 통증 없었음' 처럼 바로 뒤에 '없'이 오면 부정으로 보고 넘김"""
+    """통증·부상 키워드가 있나 (부정문은 넘김). '자극'·'느낌'은 같은 문장에 관절 단어가 있고 칭찬이 아닐 때만"""
     text = text or ""
-    return any("없" not in text[m.end():m.end() + 8] for m in PAIN.finditer(text))
+    if any(not negated(text, m.end()) for m in PAIN.finditer(text)):
+        return True
+    return any(not negated(s, m.end()) and not PRAISE.match(s, m.end())
+               for s in SENTENCE.split(text) if JOINT.search(s) for m in SOFT_PAIN.finditer(s))
 
 
 def pain_parts(text):
     """통증 문장이 가리키는 부위들. 몸 부위 단어가 없으면 전 부위(보수적)"""
     if not has_pain(text):
         return set()
-    if any("없" not in text[m.end():m.end() + 8] for m in ILLNESS.finditer(text)):
+    if any(not negated(text, m.end()) for m in ILLNESS.finditer(text)):
         return set(ALL_PARTS)
     parts = set().union(*(v for k, v in BODY_PARTS.items() if k in text))
     return parts or set(ALL_PARTS)
@@ -301,7 +316,8 @@ def validate(out, ctx):
     고친 건 항목 note 앞에 [자동수정], warnings 에 '[자동수정] …' 으로 붙여 앱 카드에서 보이게 한다.
     G1 운동목록에 없는 운동 → 삭제
     G2 kg ≤ 지난번 최고 무게 + step
-    G3 통증 메모(오늘 요청·최근 7일 그날 메모·그 운동의 마지막 메모)가 가리키는 부위는 증량 0
+    G3 통증 메모(오늘 요청·최근 7일 그날 메모와 운동별 메모)가 가리키는 부위는 증량 0.
+       그 운동의 마지막 메모에 통증이 있으면 7일이 지났어도 그 운동은 증량 0
        (profile.injuries 는 늘 있는 지병이라 근거로 안 씀 — 쓰면 영영 증량이 안 됨. LLM 에게 맥락으로만 줌)
     G4 sets 1~6, reps 1~30 (플랭크처럼 범위가 30 넘는 운동은 그 상단까지)
     G5 예상 시간 ≤ 시간 예산 × 1.2 → 뒤 항목부터 세트 축소
@@ -319,9 +335,9 @@ def validate(out, ctx):
         if it is not None:
             it["note"] = f"[자동수정] {msg}" + (" · " + it["note"] if it.get("note") else "")
 
-    # G3 근거: 오늘 요청 + 최근 7일 그날 메모 → 부위 단위
+    # G3 근거: 오늘 요청 + 최근 7일 그날 메모·운동별 메모 → 부위 단위 (푸시업에서 어깨가 불편했으면 체스트프레스도)
     frozen = pain_parts(ctx["request"].get("note"))
-    for m in ctx.get("recent_day_memos", []):
+    for m in ctx.get("recent_day_memos", []) + [m for s in ctx["stats"] for m in s["memos"]]:
         if (tgt - datetime.date.fromisoformat(m["date"])).days <= PAIN_MEMO_DAYS:
             frozen |= pain_parts(m["memo"])
 

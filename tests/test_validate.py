@@ -18,6 +18,8 @@ EXERCISES = [
     {"n": "레그익스텐션", "p": "하체", "t": "머신", "step": 3.75, "rep": "12-15"},
     {"n": "랫풀다운", "p": "등", "t": "머신", "step": 3.75, "rep": "10-15"},
     {"n": "바벨 컬", "p": "팔", "t": "프리웨이트", "step": 5, "rep": "8-12"},
+    {"n": "체스트프레스", "p": "가슴", "t": "머신", "step": 3.75, "rep": "10-15"},
+    {"n": "푸시업", "p": "가슴", "t": "맨몸", "step": 0, "rep": "8-15"},
     {"n": "플랭크", "p": "코어", "t": "맨몸", "step": 0, "rep": "30-60초"},
 ]
 RECORDS = [
@@ -112,6 +114,21 @@ class TestValidate(unittest.TestCase):
         res, rules, it = run([item("레그컬", 47.5)], records=recs)
         self.assertEqual(it["레그컬"]["kg"], 47.5)
 
+    def test_g3_other_exercise_memo_freezes_part(self):
+        chest = rec("2026-10-03", "체스트프레스", 30, 15)             # 상단 도달, 본인 메모는 깨끗함
+        plan = [item("체스트프레스", 33.75), item("레그컬", 47.5)]
+        recs = RECORDS + [chest, rec("2026-10-05", "푸시업", 0, 10, memo="홈트. 왼 어깨 살짝 불편")]
+        res, rules, it = run(plan, records=recs)
+        self.assertEqual(rules, ["G3"])
+        self.assertEqual(it["체스트프레스"]["kg"], 30)               # 푸시업의 어깨 메모 → 가슴도 보류
+        self.assertEqual(it["레그컬"]["kg"], 47.5)                   # 하체는 상관없음
+
+    def test_g3_other_exercise_old_or_clean_memo_ignored(self):
+        base = [r for r in RECORDS if r["ex"] != "랫풀다운"] + [rec("2026-10-03", "체스트프레스", 30, 15)]
+        for date, memo in (("2026-09-30", "왼 어깨 살짝 불편"), ("2026-10-05", "왼 어깨 불편 없음")):   # 8일 전 / 부정문
+            res, rules, it = run([item("체스트프레스", 33.75)], records=base + [rec(date, "푸시업", 0, 10, memo=memo)])
+            self.assertEqual((rules, it["체스트프레스"]["kg"]), ([], 33.75), memo)
+
     def test_g4_clamp_sets_reps(self):
         res, rules, it = run([item("레그컬", 40, reps=45, sets=9), item("레그익스텐션", 37.5, reps=0, sets=0)])
         self.assertEqual((it["레그컬"]["sets"], it["레그컬"]["reps"]), (6, 30))
@@ -175,6 +192,26 @@ class TestPain(unittest.TestCase):
         self.assertTrue(coach.has_pain("왼쪽 무릎 통증 → 50으로 낮춤"))
         self.assertFalse(coach.has_pain("무릎·허리 통증 없었음"))
         self.assertFalse(coach.has_pain("위에서 1초 멈춤 처음 적용"))
+
+    def test_discomfort_and_joint_sensation(self):
+        for memo in ("왼 어깨 살짝 불편",
+                     "오른 무릎 자극 → 발 위치 조정 후 진행",
+                     "왼 어깨 약간 느낌 → 그립 위치 바꾸니 괜찮음",
+                     "75 첫 도전. 오른 무릎 처음으로 이상한 느낌(심하지 않음) → 자세 조절하며 진행",   # '심하지 않음' 은 부정이 아님
+                     "오른 무릎 느낌 좋지 않음"):
+            self.assertTrue(coach.has_pain(memo), memo)
+
+    def test_negation_and_praise_are_not_pain(self):
+        for memo in ("불편 없음", "왼 어깨 불편하지 않음", "통증 없음", "무릎 아프지 않음", "오른 무릎 괜찮음", "오른 무릎 자극 없음",
+                     "머신보다 자극 좋음",
+                     "천천히보다는 빠르게해서 가능한 느낌",          # 관절 단어 없음
+                     "팔꿈치 통증 없음. 등에 자극 확실",             # 관절 단어가 다른 문장
+                     "어깨 자극 잘 옴"):                             # 관절 단어가 있어도 칭찬
+            self.assertFalse(coach.has_pain(memo), memo)
+
+    def test_joint_sensation_parts(self):
+        self.assertEqual(coach.pain_parts("왼 어깨 살짝 불편"), {"어깨", "가슴", "등"})
+        self.assertEqual(coach.pain_parts("오른 무릎 자극 → 발 위치 조정 후 진행"), {"하체"})
 
     def test_illness_freezes_all(self):
         self.assertEqual(coach.pain_parts("감기 기운"), coach.ALL_PARTS)
