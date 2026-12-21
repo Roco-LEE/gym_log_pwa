@@ -261,7 +261,7 @@ def write_log(entry, log_dir=None):
 MAX_SETS, MAX_REPS = 6, 30          # [기록] 시트가 6세트까지
 DEFAULT_REST = 90
 SEC_PER_SET = 40                    # 세트 수행 시간 대략
-PAIN = re.compile(r"허리|통증|아픔|아프|아팠|뻐근|불편|부상|시림|시린|감기|몸살|발열|오한|독감")
+PAIN = re.compile(r"통증|아픔|아프|아팠|뻐근|불편|부상|시림|시린|감기|몸살|발열|오한|독감")
 ILLNESS = re.compile(r"감기|몸살|발열|오한|독감")   # 몸 전체 컨디션 → 부위 단어가 있어도 전 부위
 BODY_PARTS = {"허리": {"하체", "등", "코어"}, "무릎": {"하체"}, "어깨": {"어깨", "가슴", "등"},
               "팔꿈치": {"팔", "가슴"}, "손목": {"팔", "가슴"}}
@@ -271,32 +271,52 @@ SOFT_PAIN = re.compile(r"자극|느낌")
 JOINT = re.compile("|".join(BODY_PARTS))
 NOT_SO = re.compile(r"\s*(?:하|스럽)?지(?:는|도)?\s*않")                 # 불편'하지 않음', 아프'지 않음'
 PRAISE = re.compile(r"[이은도]?\s*(?:더|아주|제일)?\s*(?:좋(?!지)|잘)")   # 자극 '더 좋음', 자극 '잘 옴'
+SYMPTOM = re.compile(PAIN.pattern + "|" + SOFT_PAIN.pattern)
+CLAUSE_END = re.compile(r"[,;→\n]|\.(?!\d)| · ")
+LIST_GAP = re.compile(r"한\s+|(?:[·/]|[함감이]?\s?(?:이?나|도|과|와|및|이?랑)\s*)(?:(?:" + JOINT.pattern + r")\s*)?")   # 통증'·'불편, 통증'이나 '불편
+FINE = re.compile(r"[는도가]?\s*(?:완전|이제|아주|많이)?\s*(?:괜찮(?!지|다가|[가-힣]*데)|멀쩡)")   # '괜찮지 않음'·'괜찮았는데 …' 는 제외
 SENTENCE = re.compile(r"\.(?!\d)|\n")                                  # 마침표로 나눔 (33.75 의 점은 제외)
 PAIN_MEMO_DAYS = 7                  # 그날 메모·운동별 메모는 최근 7일 것만 부위 단위 G3 근거로
 
 
-def negated(text, end):
-    """키워드 바로 뒤가 부정인가: '통증 없음'·'허리 통증 없었음'·'불편하지 않음'.
-    '이상한 느낌(심하지 않음)' 은 느낌 자체를 부정한 게 아니라서 '않' 은 바로 붙은 것만 봄"""
-    return "없" in text[end:end + 8] or bool(NOT_SO.match(text, end))
+def negated(text, m):
+    """증상 단어(m) 바로 뒤가 부정인가: '통증 없음'·'허리 통증 없었음'·'불편하지 않음'.
+    - '뻐근, 통증 없음' 의 '없음' 은 통증 것이라, 쉼표나 다음 증상 단어를 넘어가서 보지 않음
+    - '통증·불편 없음', '불편한 느낌 없음' 처럼 한 덩어리로 이어지면 뒤 단어의 부정을 같이 받음
+    - '이상한 느낌(심하지 않음)' 은 느낌 자체를 부정한 게 아니라서 '않' 은 바로 붙은 것만 봄"""
+    end, nxt = m.end(), SYMPTOM.search(text, m.end())
+    stop = CLAUSE_END.search(text, end)
+    limit = min([end + 8] + [x.start() for x in (nxt, stop) if x])
+    if "없" in text[end:limit] or NOT_SO.match(text, end):
+        return True
+    if not nxt:
+        return False
+    gap = text[end:nxt.start()]
+    joined = LIST_GAP.fullmatch(gap) \
+        or (gap.isspace() and (SOFT_PAIN.match(nxt[0]) or m[0] in ("통증", "시린"))) \
+        or (gap.strip() == "," and (m[0] == "통증" or ILLNESS.match(m[0]) and ILLNESS.match(nxt[0])))
+    return bool(joined) and negated(text, nxt)
 
 
 def has_pain(text):
-    """통증·부상 키워드가 있나 (부정문은 넘김). '자극'·'느낌'은 같은 문장에 관절 단어가 있고 칭찬이 아닐 때만"""
+    """통증·부상 키워드가 있나 (부정문은 넘김). '자극'·'느낌'은 같은 문장에 관절 단어가 있고 칭찬이 아닐 때만.
+    '허리' 는 증상 단어가 없어도 통증으로 보되, '허리 괜찮음'·'허리 문제 없음' 이면 넘김"""
     text = text or ""
-    if any(not negated(text, m.end()) for m in PAIN.finditer(text)):
+    if any(not negated(text, m) for m in PAIN.finditer(text)):
         return True
-    return any(not negated(s, m.end()) and not PRAISE.match(s, m.end())
+    if any("없" not in text[m.end():m.end() + 8] and not FINE.match(text, m.end()) for m in re.finditer("허리", text)):
+        return True
+    return any(not negated(s, m) and not PRAISE.match(s, m.end())
                for s in SENTENCE.split(text) if JOINT.search(s) for m in SOFT_PAIN.finditer(s))
 
 
 def pain_parts(text):
-    """통증 문장이 가리키는 부위들. 몸 부위 단어가 없으면 전 부위(보수적)"""
+    """통증 문장이 가리키는 부위들. 몸 부위 단어가 없으면 전 부위(보수적). '허리 괜찮음' 처럼 괜찮다고 한 부위는 뺌"""
     if not has_pain(text):
         return set()
-    if any(not negated(text, m.end()) for m in ILLNESS.finditer(text)):
+    if any(not negated(text, m) for m in ILLNESS.finditer(text)):
         return set(ALL_PARTS)
-    parts = set().union(*(v for k, v in BODY_PARTS.items() if k in text))
+    parts = set().union(*(BODY_PARTS[m[0]] for m in JOINT.finditer(text) if not FINE.match(text, m.end())))
     return parts or set(ALL_PARTS)
 
 

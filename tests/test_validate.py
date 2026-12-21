@@ -198,11 +198,17 @@ class TestPain(unittest.TestCase):
                      "오른 무릎 자극 → 발 위치 조정 후 진행",
                      "왼 어깨 약간 느낌 → 그립 위치 바꾸니 괜찮음",
                      "75 첫 도전. 오른 무릎 처음으로 이상한 느낌(심하지 않음) → 자세 조절하며 진행",   # '심하지 않음' 은 부정이 아님
-                     "오른 무릎 느낌 좋지 않음"):
+                     "오른 무릎 느낌 좋지 않음",
+                     "전날 야구로 오른 어깨 뻐근, 통증 없음. 날개뼈 문제 없음",       # '없음' 은 통증 것, 뻐근은 남음
+                     "왼 어깨 살짝 불편, 통증 없음",
+                     "무릎 뻐근했는데 통증 없음",
+                     "허리 조심", "허리 괜찮지 않음", "허리 괜찮았는데 끝나고 묵직"):
             self.assertTrue(coach.has_pain(memo), memo)
 
     def test_negation_and_praise_are_not_pain(self):
         for memo in ("불편 없음", "왼 어깨 불편하지 않음", "통증 없음", "무릎 아프지 않음", "오른 무릎 괜찮음", "오른 무릎 자극 없음",
+                     "허리 괜찮음", "허리는 완전 괜찮음", "허리 문제 없음", "무릎·허리 통증 없었음",
+                     "통증·불편 없음", "통증이나 불편 없음", "통증, 불편 없음", "불편한 느낌 없음", "무릎 통증도 불편함도 없음",
                      "머신보다 자극 좋음",
                      "천천히보다는 빠르게해서 가능한 느낌",          # 관절 단어 없음
                      "팔꿈치 통증 없음. 등에 자극 확실",             # 관절 단어가 다른 문장
@@ -212,11 +218,14 @@ class TestPain(unittest.TestCase):
     def test_joint_sensation_parts(self):
         self.assertEqual(coach.pain_parts("왼 어깨 살짝 불편"), {"어깨", "가슴", "등"})
         self.assertEqual(coach.pain_parts("오른 무릎 자극 → 발 위치 조정 후 진행"), {"하체"})
+        self.assertEqual(coach.pain_parts("허리 괜찮음, 왼 팔꿈치 통증"), {"팔", "가슴"})     # 괜찮다고 한 허리는 빠짐
 
     def test_illness_freezes_all(self):
         self.assertEqual(coach.pain_parts("감기 기운"), coach.ALL_PARTS)
         self.assertEqual(coach.pain_parts("몸살 기운에 허리도 뻐근"), coach.ALL_PARTS)   # 부위 단어가 있어도 전 부위
         self.assertEqual(coach.pain_parts("감기 없음"), set())
+        self.assertEqual(coach.pain_parts("감기, 몸살 없음"), set())
+        self.assertEqual(coach.pain_parts("감기 기운, 통증 없음"), coach.ALL_PARTS)
 
     def test_illness_note_blocks_increase(self):
         res, rules, it = run([item("레그컬", 47.5), item("바벨 컬", 20)], note="아침에 감기 기운")
