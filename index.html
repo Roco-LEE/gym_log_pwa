@@ -140,7 +140,7 @@
   .hist{font-size:14px; color:var(--dim); margin-top:8px; line-height:1.6;}
   .hist b{color:var(--fg); font-weight:600;}
   .pill{display:inline-block; padding:2px 8px; border-radius:10px; background:var(--card2); font-size:12px; color:var(--dim); margin-right:4px;}
-  input[type=text], input[type=number], input[type=date], select, textarea{font:inherit; color:inherit; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px; width:100%; font-size:17px;}
+  input[type=text], input[type=number], input[type=date], input[type=time], select, textarea{font:inherit; color:inherit; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px; width:100%; font-size:17px;}
   textarea{min-height:60px; user-select:text; -webkit-user-select:text;}
   h3{margin:18px 0 8px; font-size:15px; color:var(--dim); font-weight:700;}
   .modal{position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:40; display:flex; align-items:flex-end;}
@@ -161,7 +161,7 @@
 <div id="toast" class="toast"></div>
 <script>
 /* ===================== 기본 데이터 (헬스일지.xlsx 에서 가져옴) ===================== */
-const DEFAULT_EXERCISES = [{"n": "랫풀다운", "p": "등", "t": "머신", "step": 3.75, "rep": "10-15"}, {"n": "체스트프레스", "p": "가슴", "t": "머신", "step": 3.75, "rep": "10-15"}, {"n": "시티드로우", "p": "등", "t": "머신", "step": 3.75, "rep": "10-15"}, {"n": "레그프레스(핀)", "p": "하체", "t": "머신", "step": 7.5, "rep": "10-15"}, {"n": "레그프레스(원판)", "p": "하체", "t": "프리웨이트", "step": 10, "rep": "10-15"}, {"n": "레그익스텐션", "p": "하체", "t": "머신", "step": 3.75, "rep": "12-15"}, {"n": "숄더프레스", "p": "어깨", "t": "머신", "step": 2.5, "rep": "10-15"}, {"n": "레그컬", "p": "하체", "t": "머신", "step": 7.5, "rep": "10-15"}, {"n": "인클라인 체스트프레스", "p": "가슴", "t": "머신", "step": 5, "rep": "10-15"}, {"n": "펙덱 플라이", "p": "가슴", "t": "머신", "step": 5, "rep": "12-15"}, {"n": "벤치프레스", "p": "가슴", "t": "프리웨이트", "step": 2.5, "rep": "6-10"}, {"n": "인클라인 덤벨프레스", "p": "가슴", "t": "프리웨이트", "step": 2, "rep": "8-12"}, {"n": "턱걸이(보조)", "p": "등", "t": "보조머신", "step": 5, "rep": "6-12"}, {"n": "턱걸이", "p": "등", "t": "맨몸", "step": 2.5, "rep": "5-10"}, {"n": "딥스(보조)", "p": "팔", "t": "보조머신", "step": 5, "rep": "8-12"}, {"n": "케이블 로우", "p": "등", "t": "케이블", "step": 5, "rep": "10-15"}, {"n": "덤벨 로우", "p": "등", "t": "프리웨이트", "step": 2, "rep": "8-12"}, {"n": "데드리프트", "p": "등", "t": "프리웨이트", "step": 5, "rep": "5-8"}, {"n": "루마니안 데드리프트", "p": "하체", "t": "프리웨이트", "step": 5, "rep": "8-12"}, {"n": "덤벨 숄더프레스", "p": "어깨", "t": "프리웨이트", "step": 2, "rep": "8-12"}, {"n": "사이드 레터럴 레이즈", "p": "어깨", "t": "덤벨", "step": 1, "rep": "12-20"}, {"n": "리어 델트 플라이", "p": "어깨", "t": "머신", "step": 5, "rep": "12-20"}, {"n": "바벨 컬", "p": "팔", "t": "프리웨이트", "step": 5, "rep": "8-12"}, {"n": "덤벨 컬", "p": "팔", "t": "덤벨", "step": 1, "rep": "10-15"}, {"n": "트라이셉스 푸시다운", "p": "팔", "t": "케이블", "step": 2.5, "rep": "10-15"}, {"n": "딥스", "p": "팔", "t": "맨몸", "step": 2.5, "rep": "6-12"}, {"n": "바벨 스쿼트", "p": "하체", "t": "프리웨이트", "step": 2.5, "rep": "6-10"}, {"n": "핵 스쿼트", "p": "하체", "t": "머신", "step": 10, "rep": "8-12"}, {"n": "힙 어브덕션", "p": "하체", "t": "머신", "step": 5, "rep": "12-20"}, {"n": "카프레이즈", "p": "하체", "t": "맨몸", "step": 2.5, "rep": "12-20"}, {"n": "백 익스텐션", "p": "코어", "t": "맨몸", "step": 2.5, "rep": "12-15"}, {"n": "행잉 레그레이즈", "p": "코어", "t": "맨몸", "step": 0, "rep": "8-15"}, {"n": "플랭크", "p": "코어", "t": "맨몸", "step": 0, "rep": "30-60초"}, {"n": "크런치", "p": "코어", "t": "머신", "step": 5, "rep": "12-20"}];
+const DEFAULT_EXERCISES = [{"n": "랫풀다운", "p": "등", "t": "머신", "step": 3.75, "rep": "10-15"}, {"n": "체스트프레스", "p": "가슴", "t": "머신", "step": 3.75, "rep": "10-15"}, {"n": "시티드로우", "p": "등", "t": "머신", "step": 3.75, "rep": "10-15"}, {"n": "레그프레스(핀)", "p": "하체", "t": "머신", "step": 7.5, "rep": "10-15"}, {"n": "레그프레스(원판)", "p": "하체", "t": "프리웨이트", "step": 10, "rep": "10-15"}, {"n": "레그익스텐션", "p": "하체", "t": "머신", "step": 3.75, "rep": "12-15"}, {"n": "숄더프레스", "p": "어깨", "t": "머신", "step": 2.5, "rep": "10-15"}, {"n": "레그컬", "p": "하체", "t": "머신", "step": 7.5, "rep": "10-15"}, {"n": "인클라인 체스트프레스", "p": "가슴", "t": "머신", "step": 5, "rep": "10-15"}, {"n": "펙덱 플라이", "p": "가슴", "t": "머신", "step": 5, "rep": "12-15"}, {"n": "벤치프레스", "p": "가슴", "t": "프리웨이트", "step": 2.5, "rep": "6-10"}, {"n": "인클라인 덤벨프레스", "p": "가슴", "t": "프리웨이트", "step": 2, "rep": "8-12"}, {"n": "턱걸이(보조)", "p": "등", "t": "보조머신", "step": 5, "rep": "6-12"}, {"n": "턱걸이", "p": "등", "t": "맨몸", "step": 2.5, "rep": "5-10"}, {"n": "딥스(보조)", "p": "팔", "t": "보조머신", "step": 5, "rep": "8-12"}, {"n": "케이블 로우", "p": "등", "t": "케이블", "step": 5, "rep": "10-15"}, {"n": "덤벨 로우", "p": "등", "t": "프리웨이트", "step": 2, "rep": "8-12"}, {"n": "데드리프트", "p": "등", "t": "프리웨이트", "step": 5, "rep": "5-8"}, {"n": "루마니안 데드리프트", "p": "하체", "t": "프리웨이트", "step": 5, "rep": "8-12"}, {"n": "덤벨 숄더프레스", "p": "어깨", "t": "프리웨이트", "step": 2, "rep": "8-12"}, {"n": "사이드 레터럴 레이즈", "p": "어깨", "t": "덤벨", "step": 1, "rep": "12-20"}, {"n": "리어 델트 플라이", "p": "어깨", "t": "머신", "step": 5, "rep": "12-20"}, {"n": "바벨 컬", "p": "팔", "t": "프리웨이트", "step": 5, "rep": "8-12"}, {"n": "덤벨 컬", "p": "팔", "t": "덤벨", "step": 1, "rep": "10-15"}, {"n": "바이셉스 컬", "p": "팔", "t": "머신", "step": 7.5, "rep": "10-12"}, {"n": "트라이셉스 푸시다운", "p": "팔", "t": "케이블", "step": 2.5, "rep": "10-15"}, {"n": "딥스", "p": "팔", "t": "맨몸", "step": 2.5, "rep": "6-12"}, {"n": "바벨 스쿼트", "p": "하체", "t": "프리웨이트", "step": 2.5, "rep": "6-10"}, {"n": "핵 스쿼트", "p": "하체", "t": "머신", "step": 10, "rep": "8-12"}, {"n": "힙 어브덕션", "p": "하체", "t": "머신", "step": 3.75, "rep": "12-20"}, {"n": "카프레이즈", "p": "하체", "t": "맨몸", "step": 2.5, "rep": "12-20"}, {"n": "백 익스텐션", "p": "코어", "t": "맨몸", "step": 2.5, "rep": "12-15"}, {"n": "행잉 레그레이즈", "p": "코어", "t": "맨몸", "step": 0, "rep": "8-15"}, {"n": "플랭크", "p": "코어", "t": "맨몸", "step": 0, "rep": "30-60초"}, {"n": "푸시업", "p": "가슴", "t": "맨몸", "step": 0, "rep": "8-15"}, {"n": "크런치", "p": "코어", "t": "머신", "step": 5, "rep": "12-20"}];
 
 
 
@@ -200,7 +200,7 @@ const LEG_PRESS_BY_DATE = {
 };
 const LEG_PRESS = ["레그프레스", "레그프레스(핀)", "레그프레스(원판)"];
 function renameTo(name, date) {
-  if (name === "바이셉스 컬") return "바벨 컬";
+  if (name === "바이셉스 컬") return date && date < "2026-12-01" ? "바벨 컬" : null;   // 12월부터는 별도 머신 운동
   if (!LEG_PRESS.includes(name)) return null;
   const to = date && LEG_PRESS_BY_DATE[date] ? LEG_PRESS_BY_DATE[date]
     : name !== "레그프레스" ? null
@@ -496,9 +496,43 @@ function cancelSession() {
 function finishSession() {
   const entries = cur.entries.map(rowsToEntry).filter(e => e.sets.length || e.warm || e.cardio);
   if (!entries.length) { if (!confirm("완료한 세트가 없어요. 그냥 닫을까요?")) return; cur = null; saveCur(); return go("home"); }
-  DB.sessions.push({ id: cur.id, date: cur.date, routine: cur.routine, start: cur.start, end: cur.lastDone || Date.now(), entries, memo: cur.memo || "" });
+  const end = cur.lastDone || Date.now();
+  if (end - cur.start > LONG_SESSION) return askEndTime(end);
+  saveSession(end);
+}
+function saveSession(end) {
+  const entries = cur.entries.map(rowsToEntry).filter(e => e.sets.length || e.warm || e.cardio);
+  DB.sessions.push({ id: cur.id, date: cur.date, routine: cur.routine, start: cur.start, end, entries, memo: cur.memo || "" });
   if (cur.planId) DB.donePlans = [...new Set([...donePlans(), cur.planId])];
   save(); cur = null; saveCur(); restEnd = null; toast("저장됨"); go("home");
+}
+// 종료 시각 = 마지막으로 '세트 완료'를 누른 시각. 끝난 뒤 늦게 누르면 운동 시간이 부풀어서, 2시간이 넘으면 저장 전에 확인
+const LONG_SESSION = 2 * 3600000;
+function longestGap() {   // 시작·세트 완료를 누른 시각들 사이에서 가장 길게 빈 구간
+  const at = cur.entries.flatMap(e => e.cardio ? [e.cardio.at] : e.rows.filter(r => r.done).map(r => r.at)).filter(Boolean).sort((a, b) => a - b);
+  let best = null, prev = cur.start;
+  for (const t of at) { if (!best || t - prev > best[1] - best[0]) best = [prev, t]; prev = t; }
+  return best;
+}
+function askEndTime(end) {
+  const gap = longestGap();
+  openModal(`<div>${hm(cur.start)} 시작 · 마지막 세트 완료 ${hm(end)} · <b>${Math.round((end - cur.start) / 60000)}분</b></div>
+    ${gap ? `<div class="dim small mt">가장 오래 빈 구간: ${hm(gap[0])} → ${hm(gap[1])} (${Math.round((gap[1] - gap[0]) / 60000)}분)</div>` : ""}
+    <h3>끝난 시각</h3><input type="time" id="endAt" value="${hm(end)}">
+    <div class="dim small mt">맞으면 그대로 저장, 세트 완료를 늦게 눌렀으면 실제로 끝난 시각으로 고치기</div>`,
+    { head: `<div style="font-size:18px;font-weight:700">2시간이 넘었어요. 끝난 시각이 맞나요?</div>`,
+      foot: `<button class="ok" style="flex:2" onclick="confirmEndTime(${end})">저장</button>` });
+}
+function confirmEndTime(end) {
+  const v = $("#endAt").value; if (!v) return toast("끝난 시각을 넣어주세요");
+  if (v !== hm(end)) {
+    const [hh, mm] = v.split(":").map(Number), from = new Date(cur.start).setSeconds(0, 0), d = new Date(cur.start);
+    d.setHours(hh, mm, 0, 0);
+    if (d.getTime() < from) d.setDate(d.getDate() + 1);          // 자정을 넘긴 운동
+    if (d.getTime() > Date.now()) return toast(`${hm(cur.start)} 시작 이후, 지금 이전 시각으로 넣어주세요`);
+    end = Math.max(d.getTime(), cur.start);
+  }
+  closeModal(); saveSession(end);
 }
 // 운동 고르기: 누르면 바로 그 운동으로 들어감 (자리 상황 봐가며 하나씩 고르게)
 function pickExercise(afterExercise) {
@@ -667,7 +701,7 @@ function addRow() {
 function completeSet() {
   const e = cur.entries[exIdx], r = e.rows[sel];
   const wasDone = r.done; r.done = true;
-  if (!wasDone) cur.lastDone = Date.now();
+  if (!wasDone) cur.lastDone = r.at = Date.now();
   // 다음 미완료 세트로 이동하면서 방금 한 값을 기본값으로
   const next = e.rows.findIndex((x, i) => i > sel && !x.done);
   if (!wasDone && next >= 0) {
@@ -764,7 +798,7 @@ function doneCardio() {
   saveCardioFields();
   const c = cur.entries[exIdx].cardio;
   if (!c.km && !c.sec) return toast("거리나 시간을 적어주세요");
-  c.done = true; cur.lastDone = Date.now(); saveCur(); vibrate(30);
+  c.done = true; cur.lastDone = c.at = Date.now(); saveCur(); vibrate(30);
   nextExercise();
 }
 
@@ -1093,7 +1127,7 @@ function openSettings() {
     ${""}
     <h3>오프라인</h3><div class="small" id="offl2">확인 중…</div>
     <div class="dim small">"준비 안 됨"이면 크롬 플래그(unsafely-treat-insecure-origin-as-secure)에 이 주소가 등록됐는지 확인 → 크롬 재시작 → 앱 다시 열기</div>
-    <div class="dim small mt">v32 · ${location.hostname}</div>`, { head: `<div style="font-size:18px;font-weight:700">설정</div>` });
+    <div class="dim small mt">v33 · ${location.hostname}</div>`, { head: `<div style="font-size:18px;font-weight:700">설정</div>` });
   offlineStatus().then(t => { const el = $("#offl2"); if (el) el.innerHTML = t; });
 }
 function wipe() { if (!confirm("모든 기록을 지울까요? 내보내기 먼저 하세요.")) return; localStorage.clear(); location.reload(); }
